@@ -1,4 +1,17 @@
 # سنّارة — صورة واحدة للويب والـworker
+
+# ١) بناء الأصول (CSS/JS) — لأن public/build مش محفوظ في الريبو
+FROM node:22-alpine AS assets
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+RUN npm run build
+
+# ٢) صورة التطبيق
 FROM php:8.3-cli-bookworm
 
 ENV PYTHONUNBUFFERED=1 \
@@ -23,6 +36,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
 
 COPY . .
+COPY --from=assets /app/public/build ./public/build
 RUN composer dump-autoload --optimize \
     && mkdir -p storage/app/downloads storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
