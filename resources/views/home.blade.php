@@ -211,6 +211,18 @@
                 </div>
             </div>
 
+            @auth
+                @unless (auth()->user()->planLimits()['ads'] === false)
+                    <div class="mt-10 w-full">
+                        <x-ad-slot name="home-below" :height="96" />
+                    </div>
+                @endunless
+            @else
+                <div class="mt-10 w-full">
+                    <x-ad-slot name="home-below" :height="96" />
+                </div>
+            @endauth
+
             <section id="how" class="mt-16 scroll-mt-20 sm:mt-20">
                 <div class="flex items-center gap-3">
                     <h2 class="text-[12px] font-semibold uppercase tracking-[0.16em] text-mist-500">إزاي بيشتغل</h2>

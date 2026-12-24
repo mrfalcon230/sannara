@@ -235,3 +235,80 @@ Alpine.data('sannara', () => ({
 
 window.Alpine = Alpine;
 Alpine.start();
+
+/*
+ * Ads: nothing is loaded until a reserved slot gets close to the viewport, and
+ * the Google script is created here — never in the document head.
+ */
+function bootAdSlots() {
+    const slots = Array.from(document.querySelectorAll('.ad-slot'));
+
+    if (slots.length === 0) {
+        return;
+    }
+
+    let scriptRequested = false;
+
+    const loadLibrary = () => {
+        if (scriptRequested) {
+            return;
+        }
+
+        scriptRequested = true;
+
+        const client = slots[0].dataset.adClient;
+        const script = document.createElement('script');
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+        document.head.appendChild(script);
+    };
+
+    const fill = (slot) => {
+        if (slot.dataset.filled === '1') {
+            return;
+        }
+
+        slot.dataset.filled = '1';
+
+        const unit = document.createElement('ins');
+        unit.className = 'adsbygoogle';
+        unit.style.display = 'block';
+        unit.style.width = '100%';
+        unit.style.height = `${slot.dataset.adHeight}px`;
+        unit.dataset.adClient = slot.dataset.adClient;
+        unit.dataset.adSlot = slot.dataset.adSlot;
+        unit.dataset.adFormat = 'horizontal';
+        unit.dataset.fullWidthResponsive = 'true';
+
+        slot.appendChild(unit);
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+    };
+
+    if (!('IntersectionObserver' in window)) {
+        loadLibrary();
+        slots.forEach(fill);
+
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) {
+                return;
+            }
+
+            loadLibrary();
+            fill(entry.target);
+            observer.unobserve(entry.target);
+        });
+    }, { rootMargin: '200px 0px' });
+
+    slots.forEach((slot) => observer.observe(slot));
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootAdSlots);
+} else {
+    bootAdSlots();
+}
