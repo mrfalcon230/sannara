@@ -46,7 +46,11 @@
                             @if ($current === $key)
                                 <span class="flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-[13px] text-mist-400">خطتك الحالية</span>
                             @elseif ($key === 'pro')
-                                <span class="flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.02] text-[12.5px] text-mist-500">الدفع بيتجهّز</span>
+                                @auth
+                                    <a href="{{ route('checkout.show', $key) }}" class="btn-primary flex h-11 items-center justify-center rounded-xl text-[13.5px]">اشترك</a>
+                                @else
+                                    <a href="{{ route('register') }}" class="btn-primary flex h-11 items-center justify-center rounded-xl text-[13.5px]">سجّل واشترك</a>
+                                @endauth
                             @else
                                 <a href="{{ route('register') }}" class="btn-primary flex h-11 items-center justify-center rounded-xl text-[13.5px]">ابدأ مجانًا</a>
                             @endif

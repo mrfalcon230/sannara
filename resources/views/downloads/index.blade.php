@@ -15,12 +15,20 @@
                         خطة <span class="text-mist-200">{{ $user->planLimits()['label'] }}</span>
                         · باقي لك <span class="text-brass-300">{{ $user->remainingDownloadsToday() }}</span> من {{ $user->dailyDownloadLimit() }} النهارده
                         · جودة لحد <span class="text-mist-200">{{ $user->maxHeight() }}p</span>
+                        @if ($user->subscription_ends_at && $user->currentPlan() !== 'free')
+                            · <span class="text-mist-400">بيتجدد {{ $user->subscription_ends_at->diffForHumans() }}</span>
+                        @endif
                     </p>
                 </div>
                 <div class="flex items-center gap-2">
                     <a href="{{ route('home') }}" class="btn-primary flex h-10 items-center rounded-xl px-4 text-[13px]">تنزيل جديد</a>
                     @if ($user->currentPlan() === 'free')
                         <a href="{{ route('pricing') }}" class="btn-ghost flex h-10 items-center rounded-xl px-4 text-[13px]">ترقية</a>
+                    @else
+                        <form method="POST" action="{{ route('subscription.cancel') }}">
+                            @csrf
+                            <button type="submit" class="btn-ghost flex h-10 items-center rounded-xl px-4 text-[13px]">إلغاء التجديد</button>
+                        </form>
                     @endif
                 </div>
             </div>
@@ -77,7 +85,14 @@
                 </div>
 
                 <div class="mt-4">{{ $downloads->links() }}</div>
+
             @endif
+
+            @unless ($user->planLimits()['ads'] === false)
+                <div class="mt-8">
+                    <x-ad-slot name="downloads-side" :height="120" />
+                </div>
+            @endunless
         </main>
     </div>
 </x-layouts.app>

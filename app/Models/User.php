@@ -29,6 +29,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_blocked' => 'boolean',
+            'blocked_at' => 'datetime',
             'subscription_ends_at' => 'datetime',
             'subscription_renews_at' => 'datetime',
         ];
@@ -43,11 +45,26 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<Subscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    /**
      * @return HasOne<Subscription, $this>
      */
     public function subscription(): HasOne
     {
         return $this->hasOne(Subscription::class)->latestOfMany();
+    }
+
+    public function hasActiveSubscription(): bool
+    {
+        return $this->currentPlan() !== 'free'
+            && $this->subscription_ends_at !== null
+            && $this->subscription_ends_at->isFuture();
     }
 
     public function isAdmin(): bool
@@ -76,7 +93,22 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function planLimits(): array
     {
-        return config('sannara.plans.'.$this->currentPlan());
+        $plan = $this->currentPlan();
+
+        return [
+            'label' => config('sannara.plans.'.$plan.'.label'),
+            'daily_downloads' => app(\App\Settings\Settings::class)->int('sannara.plans.'.$plan.'.daily_downloads', 0),
+            'max_height' => app(\App\Settings\Settings::class)->int('sannara.plans.'.$plan.'.max_height', 360),
+            'priority' => (bool) config('sannara.plans.'.$plan.'.priority'),
+            'ads' => (bool) config('sannara.plans.'.$plan.'.ads'),
+            'price_cents' => app(\App\Settings\Settings::class)->int('sannara.plans.'.$plan.'.price_cents', 0),
+            'currency' => config('sannara.plans.'.$plan.'.currency'),
+        ];
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->is_blocked === true;
     }
 
     public function dailyDownloadLimit(): int
