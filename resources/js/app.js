@@ -1,0 +1,224 @@
+import Alpine from 'alpinejs';
+
+const POLL_INTERVAL = 900;
+
+Alpine.data('sannara', () => ({
+    url: '',
+    state: 'idle',
+    error: '',
+    media: null,
+    formats: [],
+    job: null,
+    timer: null,
+
+    get busy() {
+        return this.state === 'probing' || this.state === 'downloading';
+    },
+
+    get videoFormats() {
+        return this.formats.filter((format) => format.kind === 'video');
+    },
+
+    get audioFormat() {
+        return this.formats.find((format) => format.kind === 'audio') ?? null;
+    },
+
+    onInput() {
+        this.error = '';
+        if (this.state === 'ready' || this.state === 'probing') {
+            this.state = 'idle';
+            this.media = null;
+            this.formats = [];
+        }
+    },
+
+    clear() {
+        this.url = '';
+        this.reset();
+    },
+
+    reset() {
+        this.stopPolling();
+        this.state = 'idle';
+        this.error = '';
+        this.media = null;
+        this.formats = [];
+        this.job = null;
+    },
+
+    async paste() {
+        try {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+                this.url = text.trim();
+                await this.probe();
+            }
+        } catch {
+            this.error = 'المتصفح منع القراءة من الحافظة. الصق اللينك يدويًا.';
+        }
+    },
+
+    init() {
+        const params = new URLSearchParams(window.location.search);
+        const linked = params.get('url');
+
+        if (!linked) {
+            return;
+        }
+
+        this.url = linked;
+        this.probe().then(() => {
+            if (params.get('start') === '1' && this.formats.length > 0) {
+                const wanted = params.get('format');
+
+                this.start(this.formats.find((format) => format.id === wanted) ?? this.formats[0]);
+            }
+        });
+    },
+
+    async probe() {
+        const url = this.url.trim();
+
+        if (!url) {
+            return;
+        }
+
+        this.stopPolling();
+        this.error = '';
+        this.media = null;
+        this.formats = [];
+        this.job = null;
+        this.state = 'probing';
+
+        try {
+            const response = await fetch('/api/probe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ url }),
+            });
+
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || 'مش قادر أقرا اللينك ده.');
+            }
+
+            this.media = payload.media;
+            this.formats = payload.formats;
+            this.state = 'ready';
+        } catch (exception) {
+            this.state = 'idle';
+            this.error = exception.message || 'حصلت مشكلة في الشبكة. جرّب تاني.';
+        }
+    },
+
+    async start(format) {
+        if (!format || this.busy) {
+            return;
+        }
+
+        this.error = '';
+        this.state = 'downloading';
+        this.job = { progress: 0, title: this.media?.title };
+
+        try {
+            const response = await fetch('/api/downloads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ url: this.url.trim(), format: format.id }),
+            });
+
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || 'مش قادر أبدأ التنزيل.');
+            }
+
+            this.job = payload.download;
+            this.poll();
+        } catch (exception) {
+            this.state = 'ready';
+            this.job = null;
+            this.error = exception.message || 'حصلت مشكلة في الشبكة. جرّب تاني.';
+        }
+    },
+
+    poll() {
+        this.stopPolling();
+        this.timer = setTimeout(() => this.refresh(), POLL_INTERVAL);
+    },
+
+    stopPolling() {
+        if (this.timer) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    },
+
+    async refresh() {
+        if (!this.job?.id) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/downloads/${this.job.id}`, {
+                headers: { Accept: 'application/json' },
+            });
+
+            if (response.status === 404) {
+                throw new Error('الملف انتهت صلاحيته. ابدأ من جديد.');
+            }
+
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || 'مش قادر أتابع التنزيل.');
+            }
+
+            this.job = payload.download;
+
+            if (this.job.status === 'finished') {
+                this.state = 'done';
+                return;
+            }
+
+            if (this.job.status === 'failed') {
+                this.state = 'ready';
+                this.error = this.job.error || 'التنزيل فشل. جرّب جودة تانية.';
+                return;
+            }
+
+            if (this.job.status === 'canceled') {
+                this.state = 'ready';
+                return;
+            }
+
+            this.poll();
+        } catch (exception) {
+            this.stopPolling();
+            this.state = 'ready';
+            this.error = exception.message || 'انقطع الاتصال. جرّب تاني.';
+        }
+    },
+
+    async cancel() {
+        if (!this.job?.id) {
+            return;
+        }
+
+        this.stopPolling();
+
+        try {
+            await fetch(`/api/downloads/${this.job.id}`, {
+                method: 'DELETE',
+                headers: { Accept: 'application/json' },
+            });
+        } finally {
+            this.state = 'ready';
+            this.job = null;
+        }
+    },
+}));
+
+window.Alpine = Alpine;
+Alpine.start();
