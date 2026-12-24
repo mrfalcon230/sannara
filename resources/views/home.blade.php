@@ -269,7 +269,7 @@
                                         <span x-text="copied ? 'اتنسخ' : 'انسخ'">انسخ</span>
                                     </button>
                                 </div>
-                                <pre x-ref="cmd" dir="ltr" class="overflow-x-auto p-3 font-mono text-[11.5px] leading-[1.9] text-mist-300"><span class="text-mist-600">$</span> git clone https://github.com/USERNAME/sannara.git
+                                <pre x-ref="cmd" dir="ltr" class="overflow-x-auto p-3 font-mono text-[11.5px] leading-[1.9] text-mist-300"><span class="text-mist-600">$</span> git clone https://github.com/mrfalcon230/sannara.git
 <span class="text-mist-600">$</span> cd sannara && docker compose up -d</pre>
                             </div>
                         </div>
@@ -284,8 +284,8 @@
                     سنّارة مش بيستضيف محتوى ومش بيعرضه. حمّل بس اللي عندك حق تحمّله، واحترم حقوق أصحاب المحتوى وشروط المواقع.
                 </p>
                 <div class="flex items-center gap-4">
-                    <a href="https://github.com/USERNAME/sannara" class="transition hover:text-mist-300">GitHub</a>
-                    <a href="https://github.com/USERNAME/sannara/blob/main/LICENSE" class="transition hover:text-mist-300">MIT</a>
+                    <a href="https://github.com/mrfalcon230/sannara" class="transition hover:text-mist-300">GitHub</a>
+                    <a href="https://github.com/mrfalcon230/sannara/blob/main/LICENSE" class="transition hover:text-mist-300">MIT</a>
                     <span class="text-mist-600/70">Laravel + yt-dlp</span>
                 </div>
             </div>

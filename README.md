@@ -6,7 +6,7 @@
 
 موقع تحميل فيديو عربي، مفتوح المصدر، بيشتغل على سيرفرك انت — بحسابات، وخطط، ولوحة إدارة.
 
-[![tests](https://github.com/USERNAME/sannara/actions/workflows/tests.yml/badge.svg)](https://github.com/USERNAME/sannara/actions/workflows/tests.yml)
+[![tests](https://github.com/mrfalcon230/sannara/actions/workflows/tests.yml/badge.svg)](https://github.com/mrfalcon230/sannara/actions/workflows/tests.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-ff2d20.svg)](https://laravel.com)
 [![yt-dlp](https://img.shields.io/badge/powered%20by-yt--dlp-f5c24a.svg)](https://github.com/yt-dlp/yt-dlp)
@@ -35,7 +35,7 @@
 المتطلبات: PHP 8.3+ مع `mbstring` و `intl` و `zip` و `pdo_sqlite`، Composer، Node 22، [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation)، و ffmpeg.
 
 ```bash
-git clone https://github.com/USERNAME/sannara.git
+git clone https://github.com/mrfalcon230/sannara.git
 cd sannara
 
 composer install
@@ -73,17 +73,7 @@ docker compose exec app php artisan key:generate
 
 ## الإعداد
 
-`USERNAME` مؤقت في الريبو، مكانه ٤ مواضع:
-
-| الملف | إيه اللي فيه |
-| --- | --- |
-| `README.md` | بادجات الـCI والترخيص |
-| `resources/views/home.blade.php` | زرار GitHub، لينك `git clone`، الفوتر |
-| `composer.json` | `name` و `homepage` |
-
-```bash
-grep -rn "USERNAME" README.md resources/ composer.json
-```
+لينك الريبو `https://github.com/mrfalcon230/sannara` محطوط في الـREADME، وفي زرار GitHub ولينك `git clone` في واجهة الموقع، وفي `composer.json`.
 
 ## المتغيرات
 
