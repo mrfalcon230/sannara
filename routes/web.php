@@ -34,6 +34,8 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
+Route::get('/pricing', PricingController::class)->name('pricing');
+
 Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
@@ -44,7 +46,6 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 
     Route::get('/my-downloads', MyDownloadsController::class)->name('downloads.index');
-    Route::get('/pricing', PricingController::class)->name('pricing');
 
     Route::middleware('verified')->group(function () {
         Route::get('/checkout/{plan}', [CheckoutController::class, 'show'])->name('checkout.show');
