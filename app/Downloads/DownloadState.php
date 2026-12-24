@@ -2,15 +2,18 @@
 
 namespace App\Downloads;
 
+use App\Models\Download;
 use Illuminate\Support\Carbon;
 
 /**
- * The state of one download, stored in the cache so the app needs no database.
+ * A plain snapshot of one download, so the rest of the app never depends on
+ * Eloquent directly.
  */
 final class DownloadState
 {
     public function __construct(
         public readonly string $id,
+        public readonly ?int $userId,
         public readonly string $url,
         public readonly string $format,
         public readonly string $status,
@@ -26,13 +29,11 @@ final class DownloadState
         public readonly Carbon $expiresAt,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    public static function create(string $id, string $url, string $format, Carbon $expiresAt): self
+    public static function create(string $id, ?int $userId, string $url, string $format, Carbon $expiresAt): self
     {
         return new self(
             id: $id,
+            userId: $userId,
             url: $url,
             format: $format,
             status: 'queued',
@@ -49,6 +50,27 @@ final class DownloadState
         );
     }
 
+    public static function fromModel(Download $download): self
+    {
+        return new self(
+            id: $download->id,
+            userId: $download->user_id,
+            url: $download->url,
+            format: $download->format,
+            status: $download->status,
+            progress: (float) $download->progress,
+            speed: $download->speed,
+            eta: $download->eta,
+            title: $download->title,
+            filename: $download->filename,
+            size: $download->size,
+            path: $download->path,
+            error: $download->error,
+            createdAt: $download->created_at ?? Carbon::now(),
+            expiresAt: $download->expires_at ?? Carbon::now()->addMinutes(30),
+        );
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -56,17 +78,18 @@ final class DownloadState
     {
         return new self(
             id: $attributes['id'] ?? $this->id,
+            userId: $attributes['user_id'] ?? $this->userId,
             url: $attributes['url'] ?? $this->url,
             format: $attributes['format'] ?? $this->format,
             status: $attributes['status'] ?? $this->status,
             progress: $attributes['progress'] ?? $this->progress,
-            speed: $attributes['speed'] ?? $this->speed,
-            eta: $attributes['eta'] ?? $this->eta,
+            speed: array_key_exists('speed', $attributes) ? $attributes['speed'] : $this->speed,
+            eta: array_key_exists('eta', $attributes) ? $attributes['eta'] : $this->eta,
             title: $attributes['title'] ?? $this->title,
             filename: $attributes['filename'] ?? $this->filename,
             size: $attributes['size'] ?? $this->size,
             path: $attributes['path'] ?? $this->path,
-            error: $attributes['error'] ?? $this->error,
+            error: array_key_exists('error', $attributes) ? $attributes['error'] : $this->error,
             createdAt: $this->createdAt,
             expiresAt: $attributes['expires_at'] ?? $this->expiresAt,
         );
@@ -79,6 +102,7 @@ final class DownloadState
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->userId,
             'url' => $this->url,
             'format' => $this->format,
             'status' => $this->status,
@@ -93,28 +117,5 @@ final class DownloadState
             'created_at' => $this->createdAt->toIso8601String(),
             'expires_at' => $this->expiresAt->toIso8601String(),
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            id: $data['id'],
-            url: $data['url'],
-            format: $data['format'],
-            status: $data['status'],
-            progress: (float) $data['progress'],
-            speed: $data['speed'] ?? null,
-            eta: $data['eta'] ?? null,
-            title: $data['title'] ?? null,
-            filename: $data['filename'] ?? null,
-            size: $data['size'] ?? null,
-            path: $data['path'] ?? null,
-            error: $data['error'] ?? null,
-            createdAt: Carbon::parse($data['created_at']),
-            expiresAt: Carbon::parse($data['expires_at']),
-        );
     }
 }

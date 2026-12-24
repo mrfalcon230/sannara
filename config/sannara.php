@@ -62,6 +62,55 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Plans
+    |--------------------------------------------------------------------------
+    |
+    | Every limit here is enforced on the server, never in the browser.
+    |
+    */
+
+    'plans' => [
+        'free' => [
+            'label' => 'المجانية',
+            'daily_downloads' => (int) env('SANNA_FREE_DAILY', 3),
+            'max_height' => (int) env('SANNA_FREE_MAX_HEIGHT', 720),
+            'priority' => false,
+            'ads' => true,
+            'price_cents' => 0,
+            'currency' => 'EGP',
+        ],
+        'pro' => [
+            'label' => 'المدفوعة',
+            'daily_downloads' => (int) env('SANNA_PRO_DAILY', 50),
+            'max_height' => (int) env('SANNA_PRO_MAX_HEIGHT', 1080),
+            'priority' => true,
+            'ads' => false,
+            'price_cents' => (int) env('SANNA_PRO_PRICE_CENTS', 4900),
+            'currency' => 'EGP',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Ads
+    |--------------------------------------------------------------------------
+    |
+    | Off by default: with the flag down the page renders zero ad markup and
+    | the browser makes zero requests to Google.
+    |
+    */
+
+    'ads' => [
+        'enabled' => (bool) env('ADSENSE_ENABLED', false),
+        'client' => env('ADSENSE_CLIENT'),
+        'slots' => [
+            'home-below' => env('ADSENSE_SLOT_HOME_BELOW'),
+            'downloads-side' => env('ADSENSE_SLOT_DOWNLOADS_SIDE'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Interface copy
     |--------------------------------------------------------------------------
     */

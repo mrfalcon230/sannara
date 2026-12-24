@@ -81,6 +81,42 @@ final class FormatCatalog
         return $options;
     }
 
+    /**
+     * The height a format id asks for, when it asks for one.
+     */
+    public function heightOf(string $id): ?int
+    {
+        return preg_match('/^video-(\d{3,4})$/', $id, $matches) === 1 ? (int) $matches[1] : null;
+    }
+
+    /**
+     * Keep a request inside the plan's quality ceiling without failing it:
+     * an explicit height above the ceiling is refused earlier, a "best" pick is
+     * quietly lowered to the highest the plan allows.
+     */
+    public function capToHeight(string $id, int $maxHeight): string
+    {
+        if ($this->heightOf($id) === null) {
+            if ($id !== 'video-best') {
+                return $id;
+            }
+
+            $allowed = array_filter(array_keys(self::SELECTORS), fn (int $height) => $height <= $maxHeight);
+
+            return $allowed === [] ? 'video-360' : 'video-'.max($allowed);
+        }
+
+        $height = (int) $this->heightOf($id);
+
+        if ($height <= $maxHeight) {
+            return $id;
+        }
+
+        $allowed = array_filter(array_keys(self::SELECTORS), fn (int $candidate) => $candidate <= $maxHeight);
+
+        return $allowed === [] ? 'video-360' : 'video-'.max($allowed);
+    }
+
     public function selectorFor(string $id): ?string
     {
         if ($id === 'audio-mp3') {

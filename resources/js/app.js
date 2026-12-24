@@ -6,6 +6,8 @@ Alpine.data('sannara', () => ({
     url: '',
     state: 'idle',
     error: '',
+    authRequired: false,
+    upgradeUrl: null,
     media: null,
     formats: [],
     job: null,
@@ -85,6 +87,8 @@ Alpine.data('sannara', () => ({
 
         this.stopPolling();
         this.error = '';
+        this.authRequired = false;
+        this.upgradeUrl = null;
         this.media = null;
         this.formats = [];
         this.job = null;
@@ -130,7 +134,16 @@ Alpine.data('sannara', () => ({
 
             const payload = await response.json();
 
+            if (response.status === 401) {
+                this.state = 'ready';
+                this.job = null;
+                this.authRequired = true;
+                this.error = 'سجّل دخولك الأول عشان تبدأ التنزيل.';
+                return;
+            }
+
             if (!response.ok) {
+                this.upgradeUrl = payload.upgrade ?? null;
                 throw new Error(payload.message || 'مش قادر أبدأ التنزيل.');
             }
 

@@ -5,26 +5,7 @@
             <div class="grid-veil absolute inset-x-0 top-0 h-[720px]"></div>
         </div>
 
-        <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-            <a href="/" class="group flex items-center gap-3">
-                <span class="relative grid h-10 w-10 place-items-center rounded-2xl border border-brass-400/25 bg-brass-400/10 text-brass-300 transition group-hover:border-brass-400/45 group-hover:bg-brass-400/15">
-                    <x-hook class="h-[22px] w-[22px]" />
-                </span>
-                <span class="flex flex-col leading-none">
-                    <span class="text-[19px] font-bold tracking-tight text-mist-50">سنّارة</span>
-                    <span class="mt-1 text-[11px] font-medium text-mist-500">ارمي اللينك في السنّارة</span>
-                </span>
-            </a>
-
-            <nav class="flex items-center gap-1 text-[13px] text-mist-400">
-                <a href="#how" class="hidden rounded-lg px-3 py-2 transition hover:bg-white/5 hover:text-mist-100 sm:block">كيف يعمل</a>
-                <a href="#selfhost" class="hidden rounded-lg px-3 py-2 transition hover:bg-white/5 hover:text-mist-100 sm:block">شغّله عندك</a>
-                <a href="https://github.com/USERNAME/sannara" class="btn-ghost flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg>
-                    <span class="hidden sm:inline">GitHub</span>
-                </a>
-            </nav>
-        </header>
+        <x-site-header />
 
         <main class="mx-auto w-full max-w-3xl px-5 pb-20 pt-8 sm:px-8 sm:pt-14">
             <div x-data="sannara()" class="flex flex-col items-center">
@@ -100,6 +81,10 @@
                     <span>مفيش إعلانات</span>
                     <span class="h-1 w-1 rounded-full bg-mist-600/60"></span>
                     <span>الملفات بتتحذف بعد {{ config('sannara.retention_minutes') }} دقيقة</span>
+                    @auth
+                        <span class="h-1 w-1 rounded-full bg-mist-600/60"></span>
+                        <span>باقي لك {{ auth()->user()->remainingDownloadsToday() }} من {{ auth()->user()->dailyDownloadLimit() }} النهارده</span>
+                    @endauth
                 </div>
 
                 <div class="mt-7 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
@@ -117,7 +102,11 @@
                 <div x-show="error" x-cloak class="mt-6 w-full">
                     <div class="flex items-start gap-3 rounded-2xl border border-red-400/20 bg-red-500/[0.07] px-4 py-3.5 text-[13px] text-red-200">
                         <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 8v4.5M12 16h.01" /></svg>
-                        <span x-text="error"></span>
+                        <span class="flex-1">
+                            <span x-text="error"></span>
+                            <a x-show="authRequired" x-cloak href="{{ route('login') }}" class="ms-1 font-medium text-red-100 underline underline-offset-2">دخول</a>
+                            <a x-show="upgradeUrl" x-cloak :href="upgradeUrl" class="ms-1 font-medium text-red-100 underline underline-offset-2">ترقية الخطة</a>
+                        </span>
                     </div>
                 </div>
 
@@ -125,7 +114,11 @@
                 <div x-show="state !== 'idle'" x-cloak class="mt-8 w-full">
                     <div x-show="error" class="flex items-start gap-3 rounded-2xl border border-red-400/20 bg-red-500/[0.07] px-4 py-3.5 text-[13px] text-red-200">
                         <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 8v4.5M12 16h.01" /></svg>
-                        <span x-text="error"></span>
+                        <span class="flex-1">
+                            <span x-text="error"></span>
+                            <a x-show="authRequired" x-cloak href="{{ route('login') }}" class="ms-1 font-medium text-red-100 underline underline-offset-2">دخول</a>
+                            <a x-show="upgradeUrl" x-cloak :href="upgradeUrl" class="ms-1 font-medium text-red-100 underline underline-offset-2">ترقية الخطة</a>
+                        </span>
                     </div>
 
                     <div x-show="media" x-cloak class="surface overflow-hidden rounded-[26px]">
@@ -151,9 +144,12 @@
                             </div>
                             <div x-show="videoFormats.length" class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 <template x-for="f in videoFormats" :key="f.id">
-                                    <button type="button" @click="start(f)" class="quality-tile text-start" :disabled="busy">
-                                        <span class="text-[15px] font-semibold text-mist-50" x-text="f.label"></span>
-                                        <span dir="ltr" class="text-[11px] text-mist-500" x-text="f.filesize_label || f.note || f.ext.toUpperCase()"></span>
+                                    <button type="button" @click="f.locked ? window.location = '{{ route('pricing') }}' : start(f)" class="quality-tile text-start" :disabled="busy">
+                                        <span class="flex w-full items-center justify-between gap-1">
+                                            <span class="text-[15px] font-semibold text-mist-50" x-text="f.label"></span>
+                                            <svg x-show="f.locked" x-cloak class="h-3.5 w-3.5 shrink-0 text-brass-400/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                                        </span>
+                                        <span dir="ltr" class="text-[11px] text-mist-500" x-text="f.locked ? f.locked_reason : (f.filesize_label || f.note || f.ext.toUpperCase())"></span>
                                     </button>
                                 </template>
                             </div>

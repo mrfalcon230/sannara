@@ -4,11 +4,15 @@ namespace Tests\Feature;
 
 use App\Downloads\DownloadRepository;
 use App\Jobs\DownloadMedia;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class DownloadTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,11 +25,40 @@ class DownloadTest extends TestCase
         ]);
     }
 
+    private function user(array $attributes = []): User
+    {
+        return User::factory()->create(array_merge([
+            'email_verified_at' => now(),
+            'plan' => 'free',
+        ], $attributes));
+    }
+
+    public function test_a_guest_cannot_start_a_download(): void
+    {
+        Queue::fake();
+
+        $this->postJson('/api/downloads', [
+            'url' => 'https://example.com/watch?v=abc',
+            'format' => 'video-360',
+        ])->assertStatus(401);
+    }
+
+    public function test_an_unverified_user_cannot_start_a_download(): void
+    {
+        Queue::fake();
+
+        $this->actingAs($this->user(['email_verified_at' => null]))
+            ->postJson('/api/downloads', [
+                'url' => 'https://example.com/watch?v=abc',
+                'format' => 'video-360',
+            ])->assertStatus(403);
+    }
+
     public function test_it_queues_a_download_and_returns_its_state(): void
     {
         Queue::fake();
 
-        $response = $this->postJson('/api/downloads', [
+        $response = $this->actingAs($this->user())->postJson('/api/downloads', [
             'url' => 'https://example.com/watch?v=abc',
             'format' => 'video-720',
         ]);
@@ -41,7 +74,7 @@ class DownloadTest extends TestCase
     {
         Queue::fake();
 
-        $this->postJson('/api/downloads', [
+        $this->actingAs($this->user())->postJson('/api/downloads', [
             'url' => 'https://example.com/watch?v=abc',
             'format' => 'video-9999',
         ])->assertStatus(422)->assertJsonValidationErrors('format');
@@ -51,7 +84,9 @@ class DownloadTest extends TestCase
     {
         config(['queue.default' => 'sync']);
 
-        $id = $this->postJson('/api/downloads', [
+        $user = $this->user();
+
+        $id = $this->actingAs($user)->postJson('/api/downloads', [
             'url' => 'https://example.com/watch?v=abc',
             'format' => 'video-360',
         ])->json('download.id');
@@ -61,27 +96,30 @@ class DownloadTest extends TestCase
         $this->assertSame('finished', $state->status);
         $this->assertSame(100.0, $state->progress);
         $this->assertSame('test-clip.mp4', $state->filename);
+        $this->assertSame($user->id, $state->userId);
 
-        $this->getJson("/api/downloads/{$id}")
+        $this->actingAs($user)->getJson("/api/downloads/{$id}")
             ->assertOk()
             ->assertJsonPath('download.status', 'finished')
             ->assertJsonPath('download.size', 2048);
 
-        $url = $this->getJson("/api/downloads/{$id}")->json('download.download_url');
+        $url = $this->actingAs($user)->getJson("/api/downloads/{$id}")->json('download.download_url');
 
-        $this->get($url)->assertOk();
+        $this->actingAs($user)->get($url)->assertOk();
     }
 
     public function test_cancel_marks_the_download_canceled(): void
     {
         Queue::fake();
 
-        $id = $this->postJson('/api/downloads', [
+        $user = $this->user();
+
+        $id = $this->actingAs($user)->postJson('/api/downloads', [
             'url' => 'https://example.com/watch?v=abc',
             'format' => 'audio-mp3',
         ])->json('download.id');
 
-        $this->deleteJson("/api/downloads/{$id}")
+        $this->actingAs($user)->deleteJson("/api/downloads/{$id}")
             ->assertOk()
             ->assertJsonPath('download.status', 'canceled');
 
@@ -90,11 +128,11 @@ class DownloadTest extends TestCase
 
     public function test_unknown_downloads_are_a_404(): void
     {
-        $this->getJson('/api/downloads/01JUNK')->assertNotFound();
+        $this->actingAs($this->user())->getJson('/api/downloads/01JUNK')->assertNotFound();
     }
 
     public function test_an_unsigned_file_link_is_refused(): void
     {
-        $this->get('/downloads/01JUNK/file')->assertForbidden();
+        $this->actingAs($this->user())->get('/downloads/01JUNK/file')->assertForbidden();
     }
 }

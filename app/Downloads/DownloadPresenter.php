@@ -21,8 +21,11 @@ final class DownloadPresenter
             'size_label' => self::sizeLabel($state->size),
             'speed_label' => self::speedLabel($state->speed),
             'eta_label' => $state->eta === null ? null : 'باقي '.$state->eta,
-            'download_url' => $state->status === 'finished'
-                ? URL::temporarySignedRoute('downloads.file', $state->expiresAt, ['download' => $state->id])
+            'download_url' => $state->status === 'finished' && $state->userId !== null
+                ? URL::temporarySignedRoute('downloads.file', $state->expiresAt, [
+                    'download' => $state->id,
+                    'user' => $state->userId,
+                ])
                 : null,
             'expires_label' => self::minutesLabel($state),
             'error' => $state->error,

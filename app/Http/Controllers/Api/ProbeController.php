@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProbeRequest;
+use App\Models\User;
 use App\Services\YtDlp\FormatCatalog;
 use App\Services\YtDlp\YtDlp;
 use App\Services\YtDlp\YtDlpException;
@@ -37,6 +38,18 @@ final class ProbeController extends Controller
             return response()->json(['message' => 'مفيش صيغة متاحة للينك ده.'], 422);
         }
 
+        $user = $request->user();
+        $maxHeight = $user instanceof User ? $user->maxHeight() : (int) config('sannara.plans.free.max_height');
+
+        $formats = array_map(function (array $format) use ($maxHeight): array {
+            $height = $format['height'] ?? null;
+
+            $format['locked'] = $height !== null && $height > $maxHeight;
+            $format['locked_reason'] = $format['locked'] ? 'الخطة الحالية لحد '.$maxHeight.'p' : null;
+
+            return $format;
+        }, $formats);
+
         return response()->json([
             'media' => [
                 'title' => (string) ($payload['title'] ?? 'فيديو'),
@@ -48,6 +61,11 @@ final class ProbeController extends Controller
                 'url' => (string) ($payload['webpage_url'] ?? $request->string('url')),
             ],
             'formats' => $formats,
+            'plan' => [
+                'name' => $user instanceof User ? $user->currentPlan() : 'free',
+                'max_height' => $maxHeight,
+                'remaining_today' => $user instanceof User ? $user->remainingDownloadsToday() : null,
+            ],
         ]);
     }
 
