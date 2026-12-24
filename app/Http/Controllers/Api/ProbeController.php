@@ -24,7 +24,7 @@ final class ProbeController extends Controller
         }
 
         $duration = (int) ($payload['duration'] ?? 0);
-        $limit = (int) config('sannara.max_duration_minutes');
+        $limit = app(\App\Settings\Settings::class)->int('sannara.max_duration_minutes', 180);
 
         if ($limit > 0 && $duration > $limit * 60) {
             return response()->json([
@@ -39,7 +39,7 @@ final class ProbeController extends Controller
         }
 
         $user = $request->user();
-        $maxHeight = $user instanceof User ? $user->maxHeight() : (int) config('sannara.plans.free.max_height');
+        $maxHeight = $user instanceof User ? $user->maxHeight() : app(\App\Settings\Settings::class)->int('sannara.plans.free.max_height', 720);
 
         $formats = array_map(function (array $format) use ($maxHeight): array {
             $height = $format['height'] ?? null;

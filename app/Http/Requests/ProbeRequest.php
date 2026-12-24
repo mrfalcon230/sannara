@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\DomainGuard;
 use App\Support\UrlGuard;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -25,6 +26,7 @@ class ProbeRequest extends FormRequest
     protected function passedValidation(): void
     {
         UrlGuard::assertPublicUrl((string) $this->input('url'));
+                DomainGuard::assertDomainAllowed((string) $this->input('url'));
     }
 
     /**

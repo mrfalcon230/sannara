@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\YtDlp\FormatCatalog;
+use App\Support\DomainGuard;
 use App\Support\UrlGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -37,6 +38,7 @@ class StartDownloadRequest extends FormRequest
                 }
 
                 UrlGuard::assertPublicUrl((string) $this->input('url'));
+                DomainGuard::assertDomainAllowed((string) $this->input('url'));
 
                 $catalog = app(FormatCatalog::class);
 

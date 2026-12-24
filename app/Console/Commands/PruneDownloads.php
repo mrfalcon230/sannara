@@ -16,7 +16,7 @@ final class PruneDownloads extends Command
     {
         $disk = Storage::disk(config('sannara.disk'));
         $root = (string) config('sannara.directory');
-        $cutoff = now()->subMinutes((int) config('sannara.retention_minutes'))->getTimestamp();
+        $cutoff = now()->subMinutes(app(\App\Settings\Settings::class)->int('sannara.retention_minutes', 30))->getTimestamp();
 
         $removed = 0;
 

@@ -29,6 +29,8 @@ return [
 
     'max_filesize_mb' => (int) env('SANNA_MAX_FILESIZE_MB', 2048),
 
+    'max_concurrent_downloads' => (int) env('SANNA_MAX_CONCURRENT', 4),
+
     'probe_timeout_seconds' => (int) env('SANNA_PROBE_TIMEOUT', 45),
 
     'download_timeout_seconds' => (int) env('SANNA_DOWNLOAD_TIMEOUT', 1800),
@@ -58,6 +60,21 @@ return [
         'probe' => (int) env('SANNA_RATE_PROBE', 20),
         'downloads' => (int) env('SANNA_RATE_DOWNLOADS', 10),
         'status' => (int) env('SANNA_RATE_STATUS', 240),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Domains
+    |--------------------------------------------------------------------------
+    |
+    | Blocked domains are always refused; when the allow list is not empty only
+    | those domains are accepted.
+    |
+    */
+
+    'domains' => [
+        'blocked' => env('SANNA_BLOCKED_DOMAINS', ''),
+        'allowed' => env('SANNA_ALLOWED_DOMAINS', ''),
     ],
 
     /*

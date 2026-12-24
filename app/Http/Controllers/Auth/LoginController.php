@@ -44,6 +44,14 @@ final class LoginController extends Controller
             ]);
         }
 
+        if ($request->user()?->isBlocked()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'الحساب ده موقوف. كلّم الإدارة.',
+            ]);
+        }
+
         RateLimiter::clear($key);
         $request->session()->regenerate();
 

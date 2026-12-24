@@ -26,6 +26,10 @@ final class DownloadController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user->isBlocked()) {
+            return response()->json(['message' => 'الحساب ده موقوف. كلّم الإدارة.'], 403);
+        }
+
         if ($user->remainingDownloadsToday() <= 0) {
             return response()->json([
                 'message' => 'خلصت الـ'.$user->dailyDownloadLimit().' تنزيل بتوع النهارده في الخطة '.$user->planLimits()['label'].'.',
@@ -52,7 +56,7 @@ final class DownloadController extends Controller
             userId: $user->id,
             url: (string) $request->string('url'),
             format: $format,
-            expiresAt: now()->addMinutes((int) config('sannara.retention_minutes')),
+            expiresAt: now()->addMinutes(app(\App\Settings\Settings::class)->int('sannara.retention_minutes', 30)),
         );
 
         $this->downloads->put($state);

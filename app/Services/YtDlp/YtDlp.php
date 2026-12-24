@@ -85,7 +85,7 @@ final class YtDlp
             array_push($command, '-x', '--audio-format', 'mp3', '--audio-quality', '192K');
         }
 
-        $maxBytes = (int) config('sannara.max_filesize_mb') * 1024 * 1024;
+        $maxBytes = app(\App\Settings\Settings::class)->int('sannara.max_filesize_mb', 2048) * 1024 * 1024;
 
         if ($maxBytes > 0) {
             array_push($command, '--max-filesize', (string) $maxBytes);

@@ -24,6 +24,14 @@ final class DownloadMedia implements ShouldQueue
 
     public function __construct(public readonly string $downloadId) {}
 
+    /**
+     * @return array<int, object>
+     */
+    public function middleware(): array
+    {
+        return [new \App\Jobs\Middleware\LimitConcurrentDownloads];
+    }
+
     public function handle(YtDlp $ytdlp, DownloadRepository $downloads): void
     {
         $state = $downloads->find($this->downloadId);
@@ -69,7 +77,7 @@ final class DownloadMedia implements ShouldQueue
                 'filename' => basename($file),
                 'size' => filesize($file) ?: null,
                 'path' => $directory.'/'.basename($file),
-                'expires_at' => now()->addMinutes((int) config('sannara.retention_minutes')),
+                'expires_at' => now()->addMinutes(app(\App\Settings\Settings::class)->int('sannara.retention_minutes', 30)),
             ]));
         } catch (YtDlpException $exception) {
             if ($downloads->cancelRequested($state->id)) {
